@@ -29,7 +29,8 @@ public class ExpenseTrackerApplication {
 
     public static void generateExpenseWorkbook() throws IOException {
 
-        Path outputDirectory = Path.of("output");
+        Path outputDirectory = Path.of(System.getProperty("user.home"),
+                "Downloads");
         Files.createDirectories(outputDirectory);
 
         Path filePath = outputDirectory.resolve("Expense_Tracker_July_to_December_2026.xlsx");
@@ -49,7 +50,7 @@ public class ExpenseTrackerApplication {
                 YearMonth currentMonth = startMonth.plusMonths(i);
 
                 String sheetName = currentMonth.getMonth()
-                        .getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+                        .getDisplayName(TextStyle.SHORT, Locale.ENGLISH);
 
                 Sheet sheet = workbook.createSheet(sheetName);
 
@@ -66,7 +67,23 @@ public class ExpenseTrackerApplication {
         System.out.println("File saved at: " + filePath.toAbsolutePath());
     }
 
-    private static void createMonthlySheet(Sheet sheet, YearMonth month, CellStyle titleStyle, CellStyle headerStyle, CellStyle dateStyle) {
+
+    private static void createMonthlySheet(
+            Sheet sheet,
+            YearMonth month,
+            CellStyle titleStyle,
+            CellStyle headerStyle,
+            CellStyle dateStyle) {
+
+        String[] headers = {
+                "Date", "Rent", "Wifi", "Parlour", "Transport",
+                "Badminton", "Petrol", "Medicines", "Gas", "Milk",
+                "Eggs", "Fruits", "Grocery", "Reliance", "LightBill",
+                "Chicken", "Mom", "Dad", "Mihir", "Friends",
+                "Relatives", "Paneer", "Junk Food", "Outing", "Flat Saman", "Others"
+        };
+
+        int lastColumnIndex = headers.length - 1;
 
         // First header row
         Row titleRow = sheet.createRow(0);
@@ -75,65 +92,64 @@ public class ExpenseTrackerApplication {
         datesTitle.setCellValue("Dates and Description");
         datesTitle.setCellStyle(titleStyle);
 
-        Cell categoriesTitle = titleRow.createCell(2);
+        Cell categoriesTitle = titleRow.createCell(1);
         categoriesTitle.setCellValue("Categories");
         categoriesTitle.setCellStyle(titleStyle);
 
+        // Merge Categories across all category columns
         sheet.addMergedRegion(
-                new CellRangeAddress(0, 0, 0, 1)
-        );
-
-        sheet.addMergedRegion(
-                new CellRangeAddress(0, 0, 2, 5)
+                new CellRangeAddress(0, 0, 1, lastColumnIndex)
         );
 
         // Second header row
         Row headerRow = sheet.createRow(1);
 
-        String[] headers = {
-                "Date", "Description",
-                "Rent", "Wifi", "Washing Machine Rent", "Badminton", "Petrol", "Medicines", "Gas", "Milk", "Eggs", "Fruits",
-                "Grocery", "Reliance", "LightBill", "Chicken", "Mom", "Dad", "Mihir", "Friends", "Relatives", "Paneer",
-                "Parlour", "Transport", "Self", "Junk Food", "Outing"
-        };
-
         for (int i = 0; i < headers.length; i++) {
-
             Cell cell = headerRow.createCell(i);
             cell.setCellValue(headers[i]);
             cell.setCellStyle(headerStyle);
         }
 
-        // Generate dates for the selected month
+        // Generate two rows for every date
         int totalDays = month.lengthOfMonth();
 
         for (int day = 1; day <= totalDays; day++) {
 
             LocalDate date = month.atDay(day);
 
-            Row row = sheet.createRow(day + 1);
+            int descriptionRowIndex = 2 + (day - 1) * 2;
+            int amountRowIndex = descriptionRowIndex + 1;
 
-            Cell dateCell = row.createCell(0);
+            Row descriptionRow = sheet.createRow(descriptionRowIndex);
+            Row amountRow = sheet.createRow(amountRowIndex);
+
+            // Date cell
+            Cell dateCell = descriptionRow.createCell(0);
             dateCell.setCellValue(java.sql.Date.valueOf(date));
             dateCell.setCellStyle(dateStyle);
+
+            // Merge date cell across description and amount rows
+            sheet.addMergedRegion(
+                    new CellRangeAddress(
+                            descriptionRowIndex,
+                            amountRowIndex,
+                            0,
+                            0
+                    )
+            );
         }
 
         // Set column widths
         sheet.setColumnWidth(0, 23 * 256);
-        sheet.setColumnWidth(1, 28 * 256);
 
-        for (int i = 2; i < headers.length; i++) {
-            sheet.setColumnWidth(i, 15 * 256);
+        for (int i = 1; i <= lastColumnIndex; i++) {
+            sheet.setColumnWidth(i, 18 * 256);
         }
 
         // Keep headers visible while scrolling
-        sheet.createFreezePane(2, 2);
-
-        // Enable filters
-        sheet.setAutoFilter(
-                new CellRangeAddress(1, totalDays + 1, 0, headers.length - 1)
-        );
+        sheet.createFreezePane(1, 2);
     }
+
 
     private static CellStyle createTitleStyle(Workbook workbook) {
 
@@ -177,9 +193,12 @@ public class ExpenseTrackerApplication {
 
         style.setDataFormat(
                 helper.createDataFormat().getFormat(
-                        "d mmmm yyyy, ddd"
+                        "d mmm yyyy, ddd"
                 )
         );
+
+        style.setAlignment(HorizontalAlignment.CENTER);
+        style.setVerticalAlignment(VerticalAlignment.CENTER);
 
         return style;
     }
